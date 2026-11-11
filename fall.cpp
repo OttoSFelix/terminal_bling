@@ -8,6 +8,7 @@
 #include <string>
 #include <algorithm>
 #include <csignal>
+#include <fcntl.h>
 
 void restore_cursor() {
     const char show_cursor[] = "\033[?25h";
@@ -53,11 +54,24 @@ int main() {
     std::vector<std::vector<char>> output_log;
     std::string frame_buffer;
 
-    for (int time = 0; time < 10000; ++time) {
+    while (true) {
         struct winsize w;
-        ioctl(STDOUT_FILENO, TIOCGWINSZ, &w);
-        int height = std::max(1, static_cast<int>(w.ws_row));
-        int width = std::max(1, static_cast<int>(w.ws_col));
+        int height {24};
+        int width {80};
+        if (ioctl(STDOUT_FILENO, TIOCGWINSZ, &w) == -1) {
+            if (ioctl(STDIN_FILENO, TIOCGWINSZ, &w) == -1) {
+                int tty_fd = open("/dev/tty", O_RDONLY);
+                if (tty_fd != -1) {
+                    ioctl(tty_fd, TIOCGWINSZ, &w);
+                    close(tty_fd);
+                }
+            }
+        }
+
+        if (w.ws_row > 0 && w.ws_col > 0) {
+            height = std::max(1, static_cast<int>(w.ws_row));
+            width = std::max(1, static_cast<int>(w.ws_col));
+        }
 
         if (height != prev_height || width != prev_width) {
             rows.resize(width, 0);
