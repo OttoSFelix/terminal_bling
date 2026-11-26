@@ -8,6 +8,7 @@
 #include <string>
 #include <algorithm>
 #include <csignal>
+#include <fcntl.h>
 
 void restore_cursor() {
     const char show_cursor[] = "\033[?25h";
